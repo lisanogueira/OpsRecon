@@ -1,0 +1,5 @@
+# Só para rodar da sua máquina. Na pipeline, estes valores vêm do GitHub.
+account_id         = "123456789012"
+region             = "us-east-1"
+notification_email = "voce@example.com"
+enable_ai_summary  = false

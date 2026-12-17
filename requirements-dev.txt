@@ -1,0 +1,7 @@
+boto3>=1.40,<2
+moto[s3,sns,sqs]>=5.1,<6
+pandas>=2.2,<4
+pyarrow>=18
+pytest>=8,<10
+pytest-cov>=6
+ruff==0.17.8

@@ -1,0 +1,31 @@
+[project]
+name = "opsrecon"
+version = "1.0.0"
+description = "Conciliação serverless de arquivos operacionais na AWS"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "scripts"]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["opsrecon"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+
+[tool.ruff]
+line-length = 99
+target-version = "py313"
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "SIM", "C4", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"] # acentos em português
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+"scripts/*" = ["S106", "S311"] # dados e credenciais falsos
