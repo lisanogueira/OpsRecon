@@ -15,9 +15,9 @@ variable "region" {
 }
 
 variable "github_repository" {
-  description = "Repositório no formato dono/nome, com maiúsculas e minúsculas exatas."
+  description = "Repositório no formato dono/nome, com maiúsculas e minúsculas exatas. O padrão é o nome canônico deste repositório."
   type        = string
-  default     = "lisanogueira/opsrecon"
+  default     = "lisanogueira/OpsRecon"
 
   validation {
     condition     = can(regex("^[^/]+/[^/]+$", var.github_repository))
@@ -26,8 +26,9 @@ variable "github_repository" {
 }
 
 variable "github_owner_id" {
-  description = "ID numérico do dono: gh api repos/DONO/NOME --jq .owner.id"
+  description = "ID numérico do dono (claim repository_owner_id). O padrão é o de lisanogueira/OpsRecon."
   type        = string
+  default     = "119270950"
 
   validation {
     condition     = can(regex("^[0-9]+$", var.github_owner_id))
@@ -36,8 +37,9 @@ variable "github_owner_id" {
 }
 
 variable "github_repository_id" {
-  description = "ID numérico do repositório: gh api repos/DONO/NOME --jq .id"
+  description = "ID numérico do repositório (claim repository_id). O padrão é o de lisanogueira/OpsRecon."
   type        = string
+  default     = "1501072175"
 
   validation {
     condition     = can(regex("^[0-9]+$", var.github_repository_id))

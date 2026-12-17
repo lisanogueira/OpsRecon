@@ -63,6 +63,13 @@ data "aws_iam_policy_document" "workload_boundary" {
     actions   = local.log_delivery_actions
     resources = ["*"] # a AWS não aceita escopo por recurso nestas ações
   }
+
+  # Teto para publicar no tópico criptografado. A política da Lambda restringe à chave.
+  statement {
+    sid       = "PublishEncryptedNotification"
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey*"]
+    resources = ["arn:aws:kms:${local.region}:${local.account}:key/*"]
+  }
 }
 
 locals {
@@ -84,7 +91,7 @@ resource "aws_iam_policy" "workload_boundary" {
   policy      = data.aws_iam_policy_document.workload_boundary.json
 }
 
-# --- Plan: só leitura, usado nos pull requests ---------------------------------
+# --- Plan: leitura dos recursos e trava do estado, usado nos pull requests ----
 
 data "aws_iam_policy_document" "plan" {
   statement {
@@ -97,6 +104,15 @@ data "aws_iam_policy_document" "plan" {
     sid       = "ReadState"
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.state.arn}/main/*"]
+  }
+
+  # use_lockfile grava e apaga main/terraform.tfstate.tflock antes do plan.
+  statement {
+    sid     = "StateLock"
+    actions = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = [
+      "${aws_s3_bucket.state.arn}/main/*.tflock",
+    ]
   }
 
   statement {
@@ -150,10 +166,25 @@ data "aws_iam_policy_document" "plan" {
     sid = "ReadWithoutResourceScope"
     actions = [
       "cloudwatch:DescribeAlarms",
+      "kms:ListAliases",
       "logs:DescribeLogGroups",
       "states:ValidateStateMachineDefinition",
     ]
     resources = ["*"]
+  }
+
+  statement {
+    sid = "ReadNotificationKey"
+    actions = [
+      "kms:DescribeKey",
+      "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus",
+      "kms:ListResourceTags",
+    ]
+    resources = [
+      "arn:aws:kms:${local.region}:${local.account}:key/*",
+      "arn:aws:kms:${local.region}:${local.account}:alias/opsrecon-*",
+    ]
   }
 }
 
@@ -215,6 +246,36 @@ data "aws_iam_policy_document" "apply" {
     sid       = "ReplaceEmailSubscription"
     actions   = ["sns:Unsubscribe"]
     resources = ["*"] # a AWS não aceita escopo por recurso nesta ação
+  }
+
+  # CreateKey não aceita ARN de chave. As demais ações ficam no prefixo do projeto.
+  statement {
+    sid       = "CreateNotificationKey"
+    actions   = ["kms:CreateKey"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid = "ManageNotificationKey"
+    actions = [
+      "kms:CreateAlias",
+      "kms:DeleteAlias",
+      "kms:DescribeKey",
+      "kms:EnableKeyRotation",
+      "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus",
+      "kms:ListResourceTags",
+      "kms:PutKeyPolicy",
+      "kms:ScheduleKeyDeletion",
+      "kms:TagResource",
+      "kms:UntagResource",
+      "kms:UpdateAlias",
+      "kms:UpdateKeyDescription",
+    ]
+    resources = [
+      "arn:aws:kms:${local.region}:${local.account}:key/*",
+      "arn:aws:kms:${local.region}:${local.account}:alias/opsrecon-*",
+    ]
   }
 
   statement {

@@ -9,7 +9,7 @@ Faça isso da sua máquina. O papel da pipeline não pode apagar dados, de prop�
 Sem essa variável, um push não recria os recursos:
 
 ```bash
-gh variable delete AWS_ACCOUNT_ID --repo lisanogueira/opsrecon
+gh variable delete AWS_ACCOUNT_ID --repo lisanogueira/OpsRecon
 ```
 
 ## 2. Entrar na AWS

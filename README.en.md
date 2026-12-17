@@ -89,10 +89,10 @@ Impact is the difference between the gross amounts of the two sides. It is added
 ## Security
 
 - **No long-lived keys.** GitHub Actions assumes temporary roles through OIDC. The trust policy uses the immutable owner and repository IDs.
-- **Separate plan and apply.** Pull requests use a read-only role. Only the `production` environment can assume the role that changes resources.
+- **Separate plan and apply.** Pull requests use a role that reads the account and can write only the state lock file (`*.tflock`). Only the `production` environment can assume the role that changes resources.
 - **One role per Lambda.** Each function can reach only the prefixes it needs.
 - **Permissions boundary.** Roles created by the pipeline have a ceiling, so it cannot create an administrator.
-- **Data.** The bucket is private, encrypted and TLS-only. The AI model never receives client accounts.
+- **Data.** The bucket is private, encrypted and TLS-only. The SNS topics use a customer managed KMS key. The AI model never receives client accounts.
 
 The apply role uses service wildcards (such as `lambda:*`) limited to resources prefixed with `opsrecon-`. In a production account, the next step would be to replace them with the actions recorded by CloudTrail.
 

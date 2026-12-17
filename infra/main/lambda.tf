@@ -88,6 +88,10 @@ locals {
           actions   = ["sns:Publish"]
           resources = [aws_sns_topic.reports.arn]
         },
+        {
+          actions   = ["kms:Decrypt", "kms:GenerateDataKey*"]
+          resources = [aws_kms_key.notifications.arn]
+        },
       ]
     }
   }

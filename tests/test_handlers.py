@@ -2,6 +2,7 @@ import json
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from botocore.exceptions import ClientError
 
 from conftest import BUCKET, DAY, make_pair, make_row
 from opsrecon import storage
@@ -95,6 +96,35 @@ def test_invalid_file_moves_to_quarantine(aws, key):
 
     # Uma nova tentativa do Step Functions chega ao mesmo resultado.
     assert validate.handler(state) == result
+
+
+def test_quarantine_deletes_only_the_triggering_version(aws):
+    bad = b"[]"
+    state = aws.upload(KEY, bad)
+    good = json.dumps(make_pair()).encode()
+    aws.upload(KEY, good)
+
+    result = validate.handler(state)
+
+    assert result["valid"] is False
+    assert aws.read(KEY) == good
+    assert aws.read(result["quarantine_key"]) == bad
+    with pytest.raises(ClientError) as caught:
+        aws.s3.get_object(
+            Bucket=BUCKET, Key=KEY, VersionId=state["detail"]["object"]["version-id"]
+        )
+    assert caught.value.response["Error"]["Code"] in {"NoSuchVersion", "404", "NoSuchKey"}
+
+
+def test_quarantine_without_version_id_removes_the_current_object(aws):
+    state = aws.upload(KEY, b"[]")
+    del state["detail"]["object"]["version-id"]
+
+    result = validate.handler(state)
+    names = aws.keys()
+
+    assert result["valid"] is False
+    assert KEY not in names
 
 
 def test_oversized_file_is_not_read(aws, monkeypatch):

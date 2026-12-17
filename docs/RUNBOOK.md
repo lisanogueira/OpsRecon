@@ -66,9 +66,11 @@ aws sqs delete-message --queue-url $QUEUE --receipt-handle "RECEIPT_HANDLE"
 
 O fluxo funcionou e recusou um arquivo fora do contrato. Os dados do dia **não** foram conciliados.
 
+O registro de erros fica ao lado da cópia, com o nome `<8 primeiros caracteres do etag>-<arquivo>.errors.json`. Exemplo: `a1b2c3d4-operacoes.csv.errors.json`.
+
 ```bash
 aws s3 ls s3://$BUCKET/quarantine/AAAA-MM-DD/
-aws s3 cp s3://$BUCKET/quarantine/AAAA-MM-DD/ARQUIVO.errors.json -
+aws s3 cp s3://$BUCKET/quarantine/AAAA-MM-DD/ETAG8-ARQUIVO.errors.json -
 ```
 
 1. Leia os erros e avise quem gera o arquivo.
