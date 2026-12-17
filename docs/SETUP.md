@@ -11,16 +11,15 @@ Reserve cerca de 30 minutos. Nenhuma chave fixa da AWS é criada. Você entra pe
 
 Os comandos são para bash. No Windows, use o WSL.
 
-## 1. Criar o repositório, sem enviar o código
+## 1. Conferir o repositório
 
-O papel da AWS confia no ID numérico do repositório, então ele precisa existir primeiro.
+O repositório é `lisanogueira/OpsRecon`, com essa capitalização. O `sub` do OIDC distingue maiúsculas de minúsculas. Os IDs imutáveis abaixo já são o padrão do bootstrap (`repository_owner_id` e `repository_id`).
 
 ```bash
-gh repo create lisanogueira/opsrecon --public
-gh api repos/lisanogueira/opsrecon --jq '"github_owner_id = \"\(.owner.id)\"\ngithub_repository_id = \"\(.id)\""'
+gh api repos/lisanogueira/OpsRecon --jq '"github_owner_id = \"\(.owner.id)\"\ngithub_repository_id = \"\(.id)\""'
 ```
 
-Guarde os dois números.
+O resultado esperado é `119270950` e `1501072175`. O `sub` de um pull request fica `repo:lisanogueira@119270950/OpsRecon@1501072175:pull_request`. O apply, no ambiente `production`, termina em `:environment:production`.
 
 ## 2. Entrar na AWS
 
@@ -61,11 +60,13 @@ Nesse caso, outros projetos usam o mesmo provedor. Não o destrua no fim.
 ## 4. Configurar o GitHub
 
 ```bash
-REPO=lisanogueira/opsrecon
+REPO=lisanogueira/OpsRecon
 gh variable set AWS_ACCOUNT_ID --repo $REPO --body "SUA_CONTA"
 gh variable set AWS_REGION --repo $REPO --body "us-east-1"
 gh secret set NOTIFICATION_EMAIL --repo $REPO   # o valor é pedido na tela
 ```
+
+Enquanto `AWS_ACCOUNT_ID` ou `NOTIFICATION_EMAIL` não existirem, `pipeline.yml` termina em verde e avisa que o Terraform foi pulado. O `ci.yml` não usa a AWS.
 
 Crie o ambiente `production` e aceite deploys só da `main`:
 
@@ -78,22 +79,22 @@ gh api -X POST repos/$REPO/environments/production/deployment-branch-policies -f
 
 Não pule essa parte. Sem ela, qualquer branch poderia assumir o papel que altera a conta.
 
-## 5. Travar as versões e enviar o código
+## 5. Enviar uma alteração
+
+Trabalhe numa branch e abra um pull request. O `ci.yml` roda lint, testes e `terraform validate`. O `pipeline.yml` publica o `terraform plan` no pull request e aplica no push da `main`, ou com `gh workflow run pipeline.yml --ref main`.
+
+Os `.terraform.lock.hcl` já estão no repositório. Gere de novo só se mudar o provedor:
 
 ```bash
 for stack in bootstrap main; do
   terraform -chdir=infra/$stack init -backend=false
   terraform -chdir=infra/$stack providers lock -platform=linux_amd64 -platform=darwin_arm64
 done
-
-git init -b main
-git add .
-git commit -m "OpsRecon: conciliação serverless"
-git remote add origin https://github.com/$REPO.git
-git push -u origin main
 ```
 
-O push inicia a pipeline, que cria a aplicação. Acompanhe com `gh run watch`.
+O `.gitignore` deixa de fora `terraform.tfstate`, `terraform.tfvars` e `.terraform/`. Antes de commitar, `git status` não pode listar esses arquivos. O estado do bootstrap continua só na sua máquina.
+
+O merge na `main` inicia o apply. Acompanhe com `gh run watch`.
 
 Chegam dois e-mails da AWS pedindo confirmação, um para relatórios e outro para alertas. **Confirme os dois**, ou nenhum aviso será entregue.
 

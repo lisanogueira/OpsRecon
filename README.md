@@ -89,10 +89,10 @@ O impacto é a diferença entre os valores brutos dos dois lados. Ele é somado 
 ## Segurança
 
 - **Sem chave fixa.** O GitHub Actions assume papéis temporários por OIDC. A confiança usa os IDs imutáveis do dono e do repositório.
-- **Plan e apply separados.** Pull requests usam um papel que só lê. Só o ambiente `production` assume o papel que altera recursos.
+- **Plan e apply separados.** Pull requests usam um papel que lê a conta e só escreve o arquivo de trava do estado (`*.tflock`). Só o ambiente `production` assume o papel que altera recursos.
 - **Um papel por Lambda.** Cada função acessa apenas as pastas de que precisa.
 - **Limite de permissões.** Os papéis criados pela pipeline têm um teto, então ela não consegue criar um administrador.
-- **Dados.** O bucket é privado, criptografado e só aceita TLS. O modelo de IA não recebe contas de clientes.
+- **Dados.** O bucket é privado, criptografado e só aceita TLS. Os tópicos SNS usam uma chave KMS da conta. O modelo de IA não recebe contas de clientes.
 
 O papel de apply usa curingas por serviço (`lambda:*`, por exemplo), restritos aos recursos com prefixo `opsrecon-`. Numa conta de produção, o próximo passo seria trocá-los pelas ações registradas no CloudTrail.
 

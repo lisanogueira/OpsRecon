@@ -129,6 +129,20 @@ data "aws_iam_policy_document" "github_trust" {
       values   = ["sts.amazonaws.com"]
     }
 
+    # Repositório criado depois de 15/07/2026: o sub traz os IDs, e o token
+    # também os publica nas claims repository_owner_id e repository_id.
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_owner_id"
+      values   = [var.github_owner_id]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_id"
+      values   = [var.github_repository_id]
+    }
+
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"

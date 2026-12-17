@@ -1,6 +1,6 @@
 # Copie para terraform.tfvars e preencha.
 account_id           = "123456789012"
 region               = "us-east-1"
-github_repository    = "lisanogueira/opsrecon"
-github_owner_id      = "0"
-github_repository_id = "0"
+github_repository    = "lisanogueira/OpsRecon"
+github_owner_id      = "119270950"
+github_repository_id = "1501072175"
